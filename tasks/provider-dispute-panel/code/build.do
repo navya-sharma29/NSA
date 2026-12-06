@@ -96,7 +96,7 @@ foreach y in 2024 2025 {
     }
 }
 
-* Identifiers and dates
+* Construct identifiers and dates
 
 replace providerfacilitynpinumber = trim(providerfacilitynpinumber)
 replace disputenumber = trim(disputenumber)
@@ -145,13 +145,24 @@ count if valid_npi == 0 & has_valid_npi == 1
 
 count if valid_npi == 0 & has_valid_npi == 0
 
-* Provider-dispute-quarter dataset
+* Construct provider identifiers
 
 keep if valid_npi == 1
 
 clonevar provider_id = providerfacilitynpinumber
 
 drop dispute_tag first_quarter last_quarter has_valid_npi
+
+* Validate dispute-level attributes
+
+sort provider_id disputenumber reporting_quarter
+
+foreach v in providerfacilityname healthplanissuername paymentdeterminationoutcome {
+
+    by provider_id disputenumber reporting_quarter: assert `v' == `v'[1]
+}
+
+* Construct provider-dispute-quarter dataset
 
 bysort provider_id disputenumber reporting_quarter dlinumber: gen byte dli_tag = (_n == 1)
 
@@ -169,7 +180,7 @@ compress
 
 save "../output/provider-dispute-quarter.dta", replace
 
-* Final provider-dispute panel
+* Construct final provider-dispute panel
 
 bysort provider_id disputenumber (reporting_quarter): gen first_quarter = reporting_quarter[1]
 
