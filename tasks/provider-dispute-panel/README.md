@@ -1,64 +1,90 @@
-# 2024–2025 Federal IDR Provider-Dispute Panel
+# Provider-Dispute Panel
+
+## Objective
+
+Construct a provider-dispute-level dataset using the Federal
+Independent Dispute Resolution (IDR) Public Use Files to examine
+provider participation, dispute outcomes, and bids and awards
+relative to the Qualifying Payment Amount (QPA).
 
 ## Data
 
-The analysis uses all eight reporting quarters from 2024 and 2025, including:
+The panel covers 2023 Q1 through 2025 Q4 and includes:
 
-- OON Emergency and Non-Emergency
-- OON Air Ambulance
+- Out-of-Network Emergency and Non-Emergency Services
+- Out-of-Network Air Ambulance Services
 
-The original combined dataset contains 7,992,960 dispute line-item observations.
+The 2022 files currently available for this task contain aggregate
+reports rather than the dispute-level records required for panel
+construction. Consequently, 2022 is not included in the current panel.
 
 ## Methodology
 
-- Import and standardize quarterly datasets.
-- Append the datasets and construct reporting-quarter and dispute initiation date variables.
-- Use the 10-digit Provider/Facility NPI as a consistent provider identifier.
-- Investigate and exclude missing, unreported or incorrectly formatted NPIs from the trackable panel.
-- Validate the consistency of provider names, health plan/issuer names and payment determination outcomes within provider-dispute-quarter combinations.
-- Aggregate line items to the provider-dispute-quarter level.
-- Retain the latest reporting observation for each provider-dispute combination while recording its first and last reporting quarters.
-- Validate the uniqueness of provider-dispute and provider-dispute-quarter identifiers.
+- Import and harmonize quarterly datasets through a common loop.
+- Save intermediate checkpoints to avoid repeated raw data imports.
+- Validate dispute and dispute line item identifiers.
+- Resolve repeated reporting of dispute line items by retaining
+  the most recent observation.
+- Recover missing provider NPIs from other reports when possible.
+- Assign dispute-specific synthetic identifiers when a usable NPI
+  cannot be recovered.
+- Distinguish synthetic identifiers from reported-format NPIs.
+- Record reporting quarters and initiation dates where available.
+- Construct provider-dispute-level measures of line item counts,
+  dispute outcomes, provider and insurer bids, prevailing offers,
+  and IDRE compensation.
+- Express provider bids, insurer bids, and prevailing offers
+  relative to the QPA.
+- Exclude component items from bid, award, and winner calculations
+  to avoid double counting bundled services.
+- Flag negative QPA ratios and exclude affected ratios from
+  aggregation.
 
-## Code
+## Output Files
 
-- `build.do`: Imports, processes, combines and constructs the panel datasets.
-- `analysis.do`: Validates the datasets and generates summary statistics on disputes and provider activity across quarters.
-- `run.do`: Executes the build and analysis files.
+The build and analysis scripts generate outputs in the `revised/`
+subdirectory.
 
-To reproduce the analysis, navigate to the task's `code` directory in Stata and execute `do run.do`.
+| File | Description |
+|---|---|
+| `provider-dispute-panel.dta` | Provider-dispute-level dataset |
+| `summary-statistics.csv` | Overall panel and outcome statistics |
+| `quarterly-statistics.csv` | Quarterly dispute and provider counts |
+| `provider-activity.csv` | Distribution of provider activity across quarters |
+| `build.log` | Build execution and validation results |
+| `analysis.log` | Analysis execution and validation results |
 
-## Output
+Summary statistics are generated automatically by `analysis.do`
+rather than manually entered into this README.
 
-- `combined-line-items.dta`: Combined line-item-level dataset, including observations with invalid or unreported NPIs.
-- `provider-dispute-quarter.dta`: One observation per provider-dispute-quarter combination.
-- `provider-dispute-panel.dta`: One observation per provider-dispute combination.
+## Interpretation and Limitations
 
-## Results
+Synthetic identifiers represent individual disputes with missing
+provider identifiers and should not be interpreted as distinct
+actual providers.
 
-| Statistic | Count |
-|---|---:|
-| Original line items | 7,992,960 |
-| Provider-dispute observations | 3,028,840 |
-| Provider-dispute-quarter observations | 3,031,696 |
-| Unique provider NPIs | 19,519 |
-| Unique provider-quarter combinations | 67,329 |
-| Providers appearing in multiple quarters | 13,665 |
-| Providers appearing in all eight quarters | 1,757 |
-| Provider-dispute combinations spanning multiple quarters | 2,853 |
-| Observations with initiation dates | 1,051,278 |
-| Conflicting provider names within provider-dispute-quarter combinations | 0 |
-| Conflicting health plan/issuer names within provider-dispute-quarter combinations | 0 |
-| Conflicting payment outcomes within provider-dispute-quarter combinations | 0 |
+Reported bid and award ratios exhibit substantial right skewness.
+Extreme positive values are retained, including values verified
+against the original CMS public use files.
 
-## Limitations
+The automated summary statistics include line-item-weighted means
+and dispute-level means, medians, percentiles, and maximum values
+to characterize these distributions.
 
-- 847,770 line-item observations (10.61%) are excluded from the trackable panel due to missing, unreported or incorrectly formatted NPIs. Of these, 846,307 are classified as not reported (`N/R`).
-- NPI validity is determined by format rather than verification against an official registry.
-- Dispute initiation dates are available for approximately 34.71% of final panel observations.
-- Reporting quarters do not necessarily represent dispute initiation quarters.
-- Attribute consistency is verified within provider-dispute-quarter combinations, but not across reporting quarters.
-- The variable `n_dli` in the final panel represents the number of distinct line items in the latest reporting quarter for each provider-dispute combination.
-- The QPA and Offers tables are not included.
-- Individual processing stages and the analysis file have been successfully executed, but the consolidated build file has not been tested in a single uninterrupted run.
-- Raw and generated datasets are excluded from version control.
+Aggregated award-to-QPA ratios represent normalized payment measures,
+not actual dollar payment shares.
+
+Aggregate IDRE compensation should be interpreted cautiously
+until its reporting unit and aggregation assumptions are verified.
+
+Initiation dates are unavailable in some reporting quarters.
+Reporting quarters should not be interpreted as initiation quarters.
+
+## Reproduction
+
+Run `run.do` from the task's `code/` directory.
+
+Alternatively, run `build.do` followed by `analysis.do`.
+
+If the revised panel has already been constructed, `analysis.do`
+can be run independently to regenerate the summary tables.
